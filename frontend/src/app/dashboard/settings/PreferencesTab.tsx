@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { BellRing, CalendarRange, Mail, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { BellRing, CalendarRange, Check, Mail, Palette, type LucideIcon } from 'lucide-react';
 import { errMsg, getNotificationPrefs, setNotificationPrefs, type NotificationPrefs } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
+import { useTheme } from '@/lib/theme';
 import { AsyncState, Card, CardHeader, SkeletonText, cn } from '@/components/ui';
 
 type PrefKey = 'digest' | 'alerts' | 'email';
@@ -36,14 +37,7 @@ function Switch({ checked, onChange, titleId, descId, busy }: { checked: boolean
 export default function PreferencesTab() {
   const prefs = useApi('notification-prefs', async (signal) => (await getNotificationPrefs(signal)).data);
   const [busy, setBusy] = useState<PrefKey | null>(null);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    // Settings only renders after sign-in, on the client, so reading the DOM here is safe.
-    try {
-      return localStorage.getItem('internalx_theme') === 'light' ? 'light' : document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+  const { theme, setTheme, currentMeta, themes } = useTheme();
 
   const toggle = async (key: PrefKey, value: boolean) => {
     setBusy(key);
@@ -56,12 +50,6 @@ export default function PreferencesTab() {
     } finally {
       setBusy(null);
     }
-  };
-
-  const handleThemeToggle = (next: 'dark' | 'light') => {
-    setTheme(next);
-    try { localStorage.setItem('internalx_theme', next); } catch { /* private mode: the theme still applies for this session */ }
-    document.documentElement.setAttribute('data-theme', next);
   };
 
   return (
@@ -95,48 +83,52 @@ export default function PreferencesTab() {
         </AsyncState>
       </Card>
 
-      {/* Theme — the app's only theme control. */}
+      {/* Theme gallery — synced with the header ThemeSwitcher. */}
       <Card>
         <CardHeader
-          title="Appearance"
-          description={`The dashboard is currently using ${theme === 'dark' ? 'Dark' : 'Light'} mode. Your choice is saved on this device.`}
+          title="Appearance &amp; Themes"
+          description={`Currently using ${currentMeta.label}. Your choice is saved on this device and synced across tabs.`}
         />
-        <div className="flex items-center justify-between gap-4 p-5 bg-[var(--color-bg-secondary)] rounded-2xl border border-[var(--color-border)]">
-          <div className="flex items-center gap-4">
-            <div aria-hidden="true" className="w-10 h-10 rounded-xl bg-[var(--color-bg-card)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
-              {theme === 'dark'
-                ? <Moon size={20} className="text-[var(--color-purple-glow)]" />
-                : <Sun size={20} className="text-amber-400" />}
-            </div>
-            <div>
-              <h4 className="text-[14px] font-bold text-[var(--color-text-primary)] mb-0.5">App Theme</h4>
-              <p className="text-[12px] font-medium text-[var(--color-text-muted)]">Choose between Dark and Light mode for the dashboard.</p>
-            </div>
-          </div>
-          <div
-            role="group"
-            aria-label="App theme"
-            className="flex gap-1.5 bg-[var(--color-bg-primary)] p-1 rounded-xl border border-[var(--color-border)]"
-          >
-            <button
-              type="button"
-              aria-pressed={theme === 'dark'}
-              onClick={() => handleThemeToggle('dark')}
-              className={`px-4 py-1.5 rounded-lg text-[12px] font-bold transition-all flex items-center gap-1.5 ${theme === 'dark' ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'}`}
-            >
-              <Moon size={13} aria-hidden="true" /> Dark
-            </button>
-            <button
-              type="button"
-              aria-pressed={theme === 'light'}
-              onClick={() => handleThemeToggle('light')}
-              className={`px-4 py-1.5 rounded-lg text-[12px] font-bold transition-all flex items-center gap-1.5 ${theme === 'light' ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'}`}
-            >
-              <Sun size={13} aria-hidden="true" /> Light
-            </button>
-          </div>
+        <div
+          role="radiogroup"
+          aria-label="App theme"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {themes.map((item) => {
+            const active = theme === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setTheme(item.id)}
+                className={cn(
+                  'flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-all',
+                  active
+                    ? 'border-[var(--color-purple-glow)] bg-[var(--color-bg-tertiary)] shadow-sm'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg-secondary)] hover:border-[var(--color-border-hover)]',
+                )}
+              >
+                <div
+                  aria-hidden="true"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)]"
+                  style={{ background: item.bg }}
+                >
+                  <Palette size={16} style={{ color: item.accent }} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-bold text-[var(--color-text-primary)]">{item.label}</span>
+                    {active && <Check size={14} className="shrink-0 text-[var(--color-purple-glow)]" aria-hidden="true" />}
+                  </div>
+                  <p className="mt-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">{item.description}</p>
+                </div>
+              </button>
+            );
+          })}
         </div>
-        <p role="status" className="sr-only">{theme === 'dark' ? 'Dark mode active' : 'Light mode active'}</p>
+        <p role="status" className="sr-only">{`${currentMeta.label} theme active`}</p>
       </Card>
     </div>
   );

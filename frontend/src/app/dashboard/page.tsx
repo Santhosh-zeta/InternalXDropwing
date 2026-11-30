@@ -11,6 +11,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import NotificationBell from './NotificationBell';
 import SearchPalette from '@/components/search/SearchPalette';
 import AssistantLauncher from '@/components/assistant/AssistantLauncher';
+import ThemeSwitcher from '@/components/ThemeSwitcher';
 import SidebarBody, { LEVEL_COLORS } from './Sidebar';
 import { itemLabel, menuFor, resolveView } from './menu';
 import { useView } from './useView';
@@ -154,44 +155,54 @@ function Dashboard() {
           </div>
         )}
 
-        <main id="main" className="relative min-w-0 flex-1 overflow-x-clip p-4 sm:p-6 lg:p-10">
-          <header className="mb-6 flex flex-col justify-between gap-4 border-b border-[var(--color-border)] pb-5 sm:mb-8 sm:pb-6 md:flex-row md:items-center md:gap-6">
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                ref={hamburgerRef}
-                type="button"
-                onClick={() => setIsDrawerOpen(true)}
-                aria-label="Open navigation menu"
-                aria-expanded={isDrawerOpen}
-                aria-controls="mobile-nav-drawer"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-card-hover)] hover:text-[var(--color-text-primary)] lg:hidden"
-              >
-                <Menu size={18} aria-hidden="true" />
-              </button>
-              <div className="min-w-0">
-                <h1 className="truncate text-xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-2xl lg:text-3xl">{label}</h1>
-                <p className="mt-1 truncate text-xs font-medium text-[var(--color-text-muted)] sm:text-sm">{today}</p>
+        <main id="main" className="relative min-w-0 flex-1 overflow-x-clip">
+          <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/85 px-4 py-4 backdrop-blur-md sm:px-6 lg:px-8">
+            <div className="mx-auto flex max-w-[1600px] flex-col justify-between gap-4 md:flex-row md:items-center md:gap-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <button
+                  ref={hamburgerRef}
+                  type="button"
+                  onClick={() => setIsDrawerOpen(true)}
+                  aria-label="Open navigation menu"
+                  aria-expanded={isDrawerOpen}
+                  aria-controls="mobile-nav-drawer"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-card-hover)] hover:text-[var(--color-text-primary)] lg:hidden"
+                >
+                  <Menu size={18} aria-hidden="true" />
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-[var(--color-bg-tertiary)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--color-purple-glow)]">
+                      {current.group}
+                    </span>
+                    <h1 className="truncate text-lg font-bold tracking-tight text-[var(--color-text-primary)] sm:text-xl lg:text-2xl">{label}</h1>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-muted)]">{today}</p>
+                </div>
               </div>
-            </div>
 
-            <div className="flex w-full items-center gap-2 sm:gap-4 md:w-auto">
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event('ix:open-search'))}
-                aria-label="Search (Ctrl+K)"
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-2 text-left text-[13px] text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-text-muted)] md:w-64 md:flex-none lg:w-72"
-              >
-                <Search size={14} aria-hidden="true" className="shrink-0" />
-                <span className="flex-1 truncate">Search…</span>
-                <kbd className="hidden rounded border border-[var(--color-border)] px-1.5 text-[10px] sm:block">Ctrl K</kbd>
-              </button>
-              <NotificationBell color={color} onNavigate={setView} />
+              <div className="flex w-full items-center gap-2 sm:gap-3 md:w-auto">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('ix:open-search'))}
+                  aria-label="Search (Ctrl+K)"
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-2 text-left text-[13px] text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-border-hover)] md:w-64 md:flex-none lg:w-72"
+                >
+                  <Search size={14} aria-hidden="true" className="shrink-0" />
+                  <span className="flex-1 truncate">Search…</span>
+                  <kbd className="hidden rounded border border-[var(--color-border)] px-1.5 text-[10px] sm:block">Ctrl K</kbd>
+                </button>
+                <ThemeSwitcher />
+                <NotificationBell color={color} onNavigate={setView} />
+              </div>
             </div>
           </header>
 
-          <ErrorBoundary resetKey={current.id}>
-            <View currentUser={user} />
-          </ErrorBoundary>
+          <div className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
+            <ErrorBoundary resetKey={current.id}>
+              <View currentUser={user} />
+            </ErrorBoundary>
+          </div>
         </main>
       </div>
     </SocketProvider>

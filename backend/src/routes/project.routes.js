@@ -265,6 +265,47 @@ router.put('/:id', authenticate, withScope, atLeast(4), updateProjectRules, asyn
   }
 });
 
+// PATCH /api/projects/:id/health — explainable health status, lifecycle, closure checklist & archival (L<=5)
+const VALID_HEALTH = new Set(['on_track', 'at_risk', 'delayed', 'blocked', 'on_hold', 'completed', 'cancelled']);
+const VALID_LIFECYCLE = new Set(['planning', 'active', 'on_hold', 'closing', 'completed', 'archived', 'cancelled']);
+router.patch('/:id/health', authenticate, withScope, atLeast(5), projectIdRules, async (req, res) => {
+  try {
+    const existing = await getAccessibleProject(req.scope, req.params.id);
+    if (!existing) return fail(res, 404, 'Project not found');
+    const { health_status, health_reason, lifecycle_state, objectives, closure_checklist, archive } = req.body;
+    if (health_status && !VALID_HEALTH.has(health_status)) return fail(res, 400, 'Invalid health status');
+    if (lifecycle_state && !VALID_LIFECYCLE.has(lifecycle_state)) return fail(res, 400, 'Invalid lifecycle state');
+    if (health_status && health_status !== existing.health_status && (!health_reason || !String(health_reason).trim())) {
+      return fail(res, 400, 'A reason is required when changing project health status');
+    }
+
+    await pool.query(
+      `UPDATE projects SET
+        health_status = COALESCE($1, health_status),
+        health_reason = COALESCE($2, health_reason),
+        lifecycle_state = COALESCE($3, lifecycle_state),
+        objectives = COALESCE($4, objectives),
+        closure_checklist = COALESCE($5::jsonb, closure_checklist),
+        archived_at = CASE WHEN $6::boolean = TRUE THEN COALESCE(archived_at, CURRENT_TIMESTAMP) ELSE archived_at END
+       WHERE id = $7`,
+      [
+        health_status || null,
+        health_reason !== undefined ? health_reason : null,
+        archive ? 'archived' : (lifecycle_state || null),
+        objectives !== undefined ? objectives : null,
+        Array.isArray(closure_checklist) ? JSON.stringify(closure_checklist) : null,
+        Boolean(archive),
+        existing.id,
+      ]
+    );
+    await logAudit(req.scope.userId, 'UPDATE_PROJECT_HEALTH', 'project', existing.id, { health_status, health_reason, lifecycle_state });
+    return res.json({ success: true, message: 'Project health updated' });
+  } catch (err) {
+    console.error(err);
+    return fail(res, 500, 'Server error');
+  }
+});
+
 // DELETE /api/projects/:id — L<=3 within scope
 router.delete('/:id', authenticate, withScope, atLeast(3), projectIdRules, async (req, res) => {
   try {

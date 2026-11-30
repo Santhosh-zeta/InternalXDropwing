@@ -24,6 +24,36 @@ INSERT INTO access_levels (level_number, level_name, description) VALUES
 (9, 'Client', 'External client portal access')
 ON CONFLICT (level_number) DO NOTHING;
 
+-- SDLC Methodology Templates (0013)
+INSERT INTO sdlc_methodologies (slug, name, category, description, default_phases) VALUES
+('waterfall', 'Waterfall', 'traditional', 'Sequential phase-gated SDLC with deliverable baselines and sign-offs.', '["Initiation","Requirements","Analysis","Design","Implementation","Testing","Deployment","Maintenance"]'::jsonb),
+('v-model', 'V-Model', 'traditional', 'Verification & Validation model linking every specification phase to testing.', '["Business Requirements","System Requirements","Architecture Design","Module Design","Implementation","Unit Testing","Integration Testing","System Testing","Acceptance Testing"]'::jsonb),
+('spiral', 'Spiral', 'traditional', 'Risk-driven iterative cycles combining objective setting, risk analysis, and engineering.', '["Objective Definition","Planning","Risk Analysis","Engineering","Evaluation","Iteration Review"]'::jsonb),
+('iterative', 'Iterative', 'traditional', 'Repeated cycles of design, implementation, testing, and evaluation.', '["Iteration Planning","Design","Implementation","Testing","Evaluation","Feedback"]'::jsonb),
+('incremental', 'Incremental', 'traditional', 'Delivering verified product slices in planned increments.', '["Increment Definition","Increment Scope","Development","Testing","Increment Delivery","Increment Acceptance"]'::jsonb),
+('prototyping', 'Prototyping', 'traditional', 'Rapidly building and refining interactive prototypes with client feedback.', '["Initial Requirements","Prototype Creation","Prototype Evaluation","Client Feedback","Refinement","Final Approval"]'::jsonb),
+('rad', 'RAD', 'traditional', 'Rapid Application Development using timeboxing and user design workshops.', '["Requirements Planning","User Design","Rapid Construction","Timeboxing","Cutover"]'::jsonb),
+('big-bang', 'Big Bang', 'traditional', 'Direct implementation and testing with explicit risk visibility.', '["Flexible Planning","Implementation","Testing","Delivery"]'::jsonb),
+('agile', 'Agile', 'modern', 'Adaptive iterative delivery with continuous customer feedback.', '["Product Backlog","Sprint Planning","Incremental Delivery","Continuous Feedback","Review"]'::jsonb),
+('scrum', 'Scrum', 'modern', 'Timeboxed sprints with backlog grooming, daily standups, reviews, and retrospectives.', '["Product Backlog","Sprint Planning","Sprint Execution","Sprint Review","Sprint Retrospective"]'::jsonb),
+('kanban', 'Kanban', 'modern', 'Continuous pull-based flow with WIP limits and cycle-time tracking.', '["Backlog","Ready","In Progress","Review","Done"]'::jsonb),
+('scrumban', 'Scrumban', 'modern', 'Hybrid of Scrum cadence and Kanban continuous flow with WIP limits.', '["Backlog","Sprint Cadence","In Progress (WIP)","Verification","Done"]'::jsonb),
+('xp', 'Extreme Programming (XP)', 'modern', 'Engineering-excellence practices: TDD, pair programming, CI, and small releases.', '["Planning Game","TDD & Pair Programming","Continuous Integration","Refactoring","Small Releases"]'::jsonb),
+('lean', 'Lean Software', 'modern', 'Value-stream optimization, waste elimination, and flow efficiency.', '["Value Stream Mapping","Build","Measure","Eliminate Waste","Deliver"]'::jsonb),
+('devops', 'DevOps', 'modern', 'End-to-end continuous delivery and operations lifecycle.', '["Plan","Code","Build","Test","Release","Deploy","Operate","Monitor"]'::jsonb),
+('devsecops', 'DevSecOps', 'modern', 'Security-integrated DevOps with threat modeling and security gates.', '["Security Requirements","Threat Modeling","Secure Build","Security Testing","Vulnerability Remediation","Security Gate","Deploy & Monitor"]'::jsonb),
+('hybrid', 'Hybrid', 'hybrid', 'Customizable mix of sequential phase gates and agile execution tracks.', '["Initiation & Governance","Architecture & Design","Agile Delivery Sprints","QA & Gate Approval","Release & Operations"]'::jsonb)
+ON CONFLICT (slug) DO NOTHING;
+
+-- Feature Flags (0017)
+INSERT INTO feature_flags (key, name, description, enabled, min_level, max_level) VALUES
+('fenixa_engineering', 'Fenixa Engineering Suite', 'Enable Scrum, Backlog, PRDs, QA, Releases & SDLC pages for Fenixa Solutions', TRUE, 1, 8),
+('itsm_service_desk', 'ITSM Service Desk', 'Enable incident and support ticket management with SLAs', TRUE, 1, 9),
+('work_reports', 'Daily Work-Done Reports', 'Enable daily employee work-done reporting and manager review', TRUE, 1, 8),
+('workflows', 'Configurable Workflow Engine', 'Enable custom workflows and multi-approver transition gates', TRUE, 1, 8),
+('planning_gantt', 'Advanced Planning & Gantt', 'Enable WBS, Critical Path Method, baselines, and resource capacity', TRUE, 1, 8)
+ON CONFLICT (key) DO NOTHING;
+
 -- 3. Users
 -- Intentionally NO user rows are seeded here: a seeded account with a known
 -- password in a public repo is a standing backdoor. The first Super Admin is

@@ -454,3 +454,429 @@ CREATE TABLE IF NOT EXISTS scheduler_alerts (
   sent_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, finding_key)
 );
+
+-- =============================================
+-- FENIXA SOLUTIONS END-TO-END SOFTWARE SUITE (0010)
+-- =============================================
+CREATE TABLE IF NOT EXISTS software_epics (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  venture_id INTEGER NOT NULL REFERENCES ventures(id) ON DELETE CASCADE,
+  key VARCHAR(30) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  summary TEXT,
+  prd_content TEXT,
+  status VARCHAR(50) NOT NULL DEFAULT 'in_progress',
+  priority VARCHAR(20) NOT NULL DEFAULT 'medium',
+  owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sprints (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  venture_id INTEGER NOT NULL REFERENCES ventures(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  goal TEXT,
+  status VARCHAR(50) NOT NULL DEFAULT 'planned',
+  start_date DATE,
+  end_date DATE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sprint_notes (
+  id SERIAL PRIMARY KEY,
+  sprint_id INTEGER NOT NULL REFERENCES sprints(id) ON DELETE CASCADE,
+  author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category VARCHAR(50) NOT NULL DEFAULT 'went_well',
+  content TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS software_releases (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  venture_id INTEGER NOT NULL REFERENCES ventures(id) ON DELETE CASCADE,
+  version_name VARCHAR(100) NOT NULL,
+  description TEXT,
+  status VARCHAR(50) NOT NULL DEFAULT 'unreleased',
+  release_date DATE,
+  release_notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS issue_key VARCHAR(30);
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS issue_type VARCHAR(30) DEFAULT 'task';
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS story_points INTEGER DEFAULT NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS sprint_id INTEGER REFERENCES sprints(id) ON DELETE SET NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS epic_id INTEGER REFERENCES software_epics(id) ON DELETE SET NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS release_id INTEGER REFERENCES software_releases(id) ON DELETE SET NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS estimate_hours NUMERIC(6, 2) DEFAULT NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS time_spent_hours NUMERIC(6, 2) DEFAULT NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS resolution VARCHAR(50) DEFAULT NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS environment VARCHAR(50) DEFAULT NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS steps_to_reproduce TEXT DEFAULT NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS acceptance_criteria TEXT DEFAULT NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS board_order NUMERIC(10, 4) DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS task_comments (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS task_links (
+  id SERIAL PRIMARY KEY,
+  source_task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  target_task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  link_type VARCHAR(50) NOT NULL DEFAULT 'relates_to',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (source_task_id, target_task_id, link_type)
+);
+
+-- =============================================
+-- PHASE 1: WORK ITEMS, WORKFLOWS, SDLC & WORK REPORTS (0011-0014)
+-- =============================================
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS severity VARCHAR(20) DEFAULT 'medium';
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS reviewer_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS labels JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS custom_fields JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS start_date DATE;
+
+CREATE TABLE IF NOT EXISTS task_watchers (
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (task_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS task_activity (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  action VARCHAR(60) NOT NULL,
+  field_name VARCHAR(60),
+  old_value TEXT,
+  new_value TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS workflows (
+  id SERIAL PRIMARY KEY,
+  venture_id INTEGER REFERENCES ventures(id) ON DELETE CASCADE,
+  project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  description TEXT,
+  work_item_type VARCHAR(40),
+  is_template BOOLEAN NOT NULL DEFAULT FALSE,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  version INTEGER NOT NULL DEFAULT 1,
+  status VARCHAR(30) NOT NULL DEFAULT 'draft',
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS workflow_statuses (
+  id SERIAL PRIMARY KEY,
+  workflow_id INTEGER NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,
+  key VARCHAR(60) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  description TEXT,
+  category VARCHAR(20) NOT NULL DEFAULT 'todo',
+  color VARCHAR(20) NOT NULL DEFAULT '#64748b',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_initial BOOLEAN NOT NULL DEFAULT FALSE,
+  is_terminal BOOLEAN NOT NULL DEFAULT FALSE,
+  allow_reopen BOOLEAN NOT NULL DEFAULT TRUE,
+  pos_x INTEGER NOT NULL DEFAULT 0,
+  pos_y INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (workflow_id, key)
+);
+
+CREATE TABLE IF NOT EXISTS workflow_transitions (
+  id SERIAL PRIMARY KEY,
+  workflow_id INTEGER NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,
+  from_status_id INTEGER REFERENCES workflow_statuses(id) ON DELETE CASCADE,
+  to_status_id INTEGER NOT NULL REFERENCES workflow_statuses(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  allowed_levels JSONB NOT NULL DEFAULT '[1,2,3,4,5,6,7]'::jsonb,
+  required_fields JSONB NOT NULL DEFAULT '[]'::jsonb,
+  require_comment BOOLEAN NOT NULL DEFAULT FALSE,
+  require_attachment BOOLEAN NOT NULL DEFAULT FALSE,
+  require_approval BOOLEAN NOT NULL DEFAULT FALSE,
+  approval_mode VARCHAR(20) NOT NULL DEFAULT 'single',
+  min_approvals INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS workflow_approvals (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  transition_id INTEGER NOT NULL REFERENCES workflow_transitions(id) ON DELETE CASCADE,
+  requested_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  approver_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  step_order INTEGER NOT NULL DEFAULT 1,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  comment TEXT,
+  decided_at TIMESTAMP,
+  expires_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS workflow_transition_history (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  workflow_id INTEGER REFERENCES workflows(id) ON DELETE SET NULL,
+  from_status VARCHAR(60),
+  to_status VARCHAR(60) NOT NULL,
+  actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  comment TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sdlc_methodologies (
+  id SERIAL PRIMARY KEY,
+  slug VARCHAR(40) NOT NULL UNIQUE,
+  name VARCHAR(100) NOT NULL,
+  category VARCHAR(20) NOT NULL,
+  description TEXT,
+  default_phases JSONB NOT NULL DEFAULT '[]'::jsonb,
+  is_system BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS project_methodologies (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  methodology_slug VARCHAR(40) NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  custom_phases JSONB NOT NULL DEFAULT '[]'::jsonb,
+  active_phase_key VARCHAR(60),
+  configured_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS project_phases (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  phase_key VARCHAR(60) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  status VARCHAR(30) NOT NULL DEFAULT 'pending',
+  owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  entry_criteria TEXT,
+  exit_criteria TEXT,
+  required_deliverables JSONB NOT NULL DEFAULT '[]'::jsonb,
+  approval_required BOOLEAN NOT NULL DEFAULT FALSE,
+  approved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  approved_at TIMESTAMP,
+  completion_pct INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (project_id, phase_key)
+);
+
+CREATE TABLE IF NOT EXISTS work_reports (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  venture_id INTEGER REFERENCES ventures(id) ON DELETE CASCADE,
+  project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+  report_date DATE NOT NULL,
+  work_completed TEXT NOT NULL,
+  work_in_progress TEXT,
+  pending_work TEXT,
+  planned_next_work TEXT,
+  blockers TEXT,
+  dependencies TEXT,
+  estimated_hours NUMERIC(6, 2),
+  actual_hours NUMERIC(6, 2),
+  commit_links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  notes TEXT,
+  status VARCHAR(30) NOT NULL DEFAULT 'draft',
+  reviewer_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  reviewer_feedback TEXT,
+  reviewed_at TIMESTAMP,
+  submitted_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, project_id, report_date)
+);
+
+CREATE TABLE IF NOT EXISTS work_report_tasks (
+  report_id INTEGER NOT NULL REFERENCES work_reports(id) ON DELETE CASCADE,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  timesheet_id INTEGER REFERENCES timesheets(id) ON DELETE SET NULL,
+  PRIMARY KEY (report_id, task_id)
+);
+
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS health_status VARCHAR(30) DEFAULT 'on_track';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS health_reason TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS lifecycle_state VARCHAR(30) DEFAULT 'active';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS objectives TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS sponsor_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS closure_checklist JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS archived_at TIMESTAMP;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS workflow_id INTEGER REFERENCES workflows(id) ON DELETE SET NULL;
+
+-- =============================================
+-- PHASE 2: ADVANCED PROJECT PLANNING (0015)
+-- =============================================
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS wbs_code VARCHAR(40);
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS planned_start DATE;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS planned_end DATE;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS baseline_start DATE;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS baseline_end DATE;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS baseline_hours NUMERIC(6, 2);
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS dependency_type VARCHAR(10) DEFAULT 'FS';
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS lag_days INTEGER DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS work_calendars (
+  id SERIAL PRIMARY KEY,
+  venture_id INTEGER REFERENCES ventures(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  working_days JSONB NOT NULL DEFAULT '[1,2,3,4,5]'::jsonb,
+  hours_per_day NUMERIC(4, 2) NOT NULL DEFAULT 8.00,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS calendar_holidays (
+  id SERIAL PRIMARY KEY,
+  calendar_id INTEGER NOT NULL REFERENCES work_calendars(id) ON DELETE CASCADE,
+  holiday_date DATE NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  UNIQUE (calendar_id, holiday_date)
+);
+
+CREATE TABLE IF NOT EXISTS resource_allocations (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  venture_id INTEGER REFERENCES ventures(id) ON DELETE CASCADE,
+  week_start DATE NOT NULL,
+  allocated_hours NUMERIC(5, 2) NOT NULL,
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, project_id, week_start)
+);
+
+CREATE TABLE IF NOT EXISTS project_baselines (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =============================================
+-- PHASE 3: QUALITY, DEVSECOPS & ITSM (0016)
+-- =============================================
+CREATE TABLE IF NOT EXISTS test_cases (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  venture_id INTEGER NOT NULL REFERENCES ventures(id) ON DELETE CASCADE,
+  requirement_task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+  title VARCHAR(255) NOT NULL,
+  preconditions TEXT,
+  steps JSONB NOT NULL DEFAULT '[]'::jsonb,
+  expected_result TEXT,
+  priority VARCHAR(20) NOT NULL DEFAULT 'medium',
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS test_executions (
+  id SERIAL PRIMARY KEY,
+  test_case_id INTEGER NOT NULL REFERENCES test_cases(id) ON DELETE CASCADE,
+  release_id INTEGER REFERENCES software_releases(id) ON DELETE SET NULL,
+  executed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'passed',
+  environment VARCHAR(40) DEFAULT 'qa',
+  defect_task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+  notes TEXT,
+  executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS security_checks (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  release_id INTEGER REFERENCES software_releases(id) ON DELETE SET NULL,
+  check_type VARCHAR(40) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  findings_summary TEXT,
+  verified_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  verified_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS service_tickets (
+  id SERIAL PRIMARY KEY,
+  venture_id INTEGER REFERENCES ventures(id) ON DELETE CASCADE,
+  project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+  requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  ticket_key VARCHAR(30) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  description TEXT,
+  category VARCHAR(30) NOT NULL DEFAULT 'incident',
+  severity VARCHAR(10) NOT NULL DEFAULT 'sev3',
+  status VARCHAR(30) NOT NULL DEFAULT 'open',
+  sla_due_at TIMESTAMP,
+  resolved_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =============================================
+-- PHASE 4: AUTOMATION & FEATURE FLAGS (0017)
+-- =============================================
+CREATE TABLE IF NOT EXISTS feature_flags (
+  id SERIAL PRIMARY KEY,
+  key VARCHAR(80) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  description TEXT,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  venture_id INTEGER REFERENCES ventures(id) ON DELETE CASCADE,
+  min_level INTEGER NOT NULL DEFAULT 1,
+  max_level INTEGER NOT NULL DEFAULT 9,
+  updated_by INTEGER,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS automation_rules (
+  id SERIAL PRIMARY KEY,
+  venture_id INTEGER REFERENCES ventures(id) ON DELETE CASCADE,
+  project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  trigger_event VARCHAR(60) NOT NULL,
+  conditions JSONB NOT NULL DEFAULT '{}'::jsonb,
+  action_type VARCHAR(60) NOT NULL,
+  action_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS automation_runs (
+  id SERIAL PRIMARY KEY,
+  rule_id INTEGER NOT NULL REFERENCES automation_rules(id) ON DELETE CASCADE,
+  entity_type VARCHAR(40) NOT NULL,
+  entity_id INTEGER NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'success',
+  details JSONB NOT NULL DEFAULT '{}'::jsonb,
+  executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- Stage 2: Atomic project issue key counters (0018)
+CREATE TABLE IF NOT EXISTS project_issue_counters (
+  project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  prefix VARCHAR(16) NOT NULL DEFAULT 'FEN',
+  last_seq INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

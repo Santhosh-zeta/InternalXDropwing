@@ -1,6 +1,14 @@
 import axios, { isAxiosError } from 'axios';
 import type { User } from './constants';
-import type { Analytics, AppNotification, AuditLog, ChatMessage, Envelope, EnvelopeWith, Payload, Project, Task, TeamMember, UserTaskActivity, Venture } from './types';
+import type {
+  Analytics, AppNotification, AuditLog, ChatMessage, Envelope, EnvelopeWith, Payload, Project, Task,
+  TeamMember, UserTaskActivity, Venture, SoftwareEpic, SoftwareSprint, SprintRetroNote,
+  SoftwareRelease, SoftwareIssue, TaskComment, SoftwareMetricsData, IssueLink, IssueSubtask,
+  WorkflowDef, WorkflowApproval, SdlcTemplate, ProjectPhase, WorkReport,
+  WbsItem, ProjectBaseline, CapacityMember, PortfolioProject,
+  TestCase, TraceabilityRow, SecurityCheck, ServiceTicket,
+  FeatureFlag, AutomationRule, AutomationRun,
+} from './types';
 
 /**
  * Origin of the API. Empty (same origin) in production, where the backend serves
@@ -271,6 +279,210 @@ export const proposeTasksFromNotes = async (notes: string): Promise<NotesProposa
   (await api.post('/assistant/notes/propose', { notes })).data.data;
 export const createTasksFromNotes = async (tasks: ConfirmedTask[]): Promise<{ created: number; failed: number; results: { index: number; ok: boolean; id?: number; error?: string }[] }> =>
   (await api.post('/assistant/notes/create', { tasks })).data.data;
+
+// ==========================================
+// FENIXA SOFTWARE SUITE API
+// ==========================================
+export const getSoftwareEpics = async (signal?: AbortSignal, projectId?: number): Promise<Envelope<SoftwareEpic[]>> =>
+  (await api.get('/software/epics', { signal, params: { project_id: projectId } })).data;
+
+export const createSoftwareEpic = async (payload: Payload): Promise<Envelope<SoftwareEpic>> =>
+  (await api.post('/software/epics', payload)).data;
+
+export const updateSoftwareEpic = async (id: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.put(`/software/epics/${id}`, payload)).data;
+
+export const deleteSoftwareEpic = async (id: number): Promise<Envelope<void>> =>
+  (await api.delete(`/software/epics/${id}`)).data;
+
+export const getSoftwareSprints = async (signal?: AbortSignal, projectId?: number): Promise<Envelope<SoftwareSprint[]>> =>
+  (await api.get('/software/sprints', { signal, params: { project_id: projectId } })).data;
+
+export const createSoftwareSprint = async (payload: Payload): Promise<Envelope<SoftwareSprint>> =>
+  (await api.post('/software/sprints', payload)).data;
+
+export const updateSoftwareSprint = async (id: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.put(`/software/sprints/${id}`, payload)).data;
+
+export const getSprintRetros = async (sprintId: number, signal?: AbortSignal): Promise<Envelope<SprintRetroNote[]>> =>
+  (await api.get(`/software/sprints/${sprintId}/retro`, { signal })).data;
+
+export const createSprintRetro = async (sprintId: number, payload: Payload): Promise<Envelope<SprintRetroNote>> =>
+  (await api.post(`/software/sprints/${sprintId}/retro`, payload)).data;
+
+export const getSoftwareReleases = async (signal?: AbortSignal, projectId?: number): Promise<Envelope<SoftwareRelease[]>> =>
+  (await api.get('/software/releases', { signal, params: { project_id: projectId } })).data;
+
+export const createSoftwareRelease = async (payload: Payload): Promise<Envelope<SoftwareRelease>> =>
+  (await api.post('/software/releases', payload)).data;
+
+export const updateSoftwareRelease = async (id: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.put(`/software/releases/${id}`, payload)).data;
+
+export const getSoftwareIssues = async (signal?: AbortSignal, params?: Record<string, unknown>): Promise<Envelope<SoftwareIssue[]>> =>
+  (await api.get('/software/issues', { signal, params })).data;
+
+export const createSoftwareIssue = async (payload: Payload): Promise<Envelope<SoftwareIssue>> =>
+  (await api.post('/software/issues', payload)).data;
+
+export const updateSoftwareIssue = async (id: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.put(`/software/issues/${id}`, payload)).data;
+
+export const deleteSoftwareIssue = async (id: number): Promise<Envelope<void>> =>
+  (await api.delete(`/software/issues/${id}`)).data;
+
+export const getIssueComments = async (id: number): Promise<Envelope<TaskComment[]>> =>
+  (await api.get(`/software/issues/${id}/comments`)).data;
+
+export const addIssueComment = async (id: number, payload: { content: string }): Promise<Envelope<{ id: number }>> =>
+  (await api.post(`/software/issues/${id}/comments`, payload)).data;
+
+export const getIssueLinks = async (id: number): Promise<Envelope<IssueLink[]>> =>
+  (await api.get(`/software/issues/${id}/links`)).data;
+
+export const addIssueLink = async (id: number, payload: { target_task_id: number; link_type: string }): Promise<Envelope<{ id: number }>> =>
+  (await api.post(`/software/issues/${id}/links`, payload)).data;
+
+export const deleteIssueLink = async (id: number, linkId: number): Promise<Envelope<void>> =>
+  (await api.delete(`/software/issues/${id}/links/${linkId}`)).data;
+
+export const getIssueSubtasks = async (id: number): Promise<Envelope<IssueSubtask[]>> =>
+  (await api.get(`/software/issues/${id}/subtasks`)).data;
+
+export const createIssueSubtask = async (id: number, payload: { title: string }): Promise<Envelope<IssueSubtask>> =>
+  (await api.post(`/software/issues/${id}/subtasks`, payload)).data;
+
+export const getSoftwareMetrics = async (signal?: AbortSignal, projectId?: number): Promise<Envelope<SoftwareMetricsData>> =>
+  (await api.get('/software/metrics', { signal, params: { project_id: projectId } })).data;
+
+// ==========================================
+// PHASE 1: WORKFLOWS, SDLC & WORK REPORTS
+// ==========================================
+export const getWorkflows = async (signal?: AbortSignal): Promise<Envelope<WorkflowDef[]>> =>
+  (await api.get('/workflows', { signal })).data;
+
+export const getWorkflow = async (id: number): Promise<Envelope<WorkflowDef>> =>
+  (await api.get(`/workflows/${id}`)).data;
+
+export const createWorkflow = async (payload: Payload): Promise<Envelope<WorkflowDef>> =>
+  (await api.post('/workflows', payload)).data;
+
+export const updateWorkflow = async (id: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.put(`/workflows/${id}`, payload)).data;
+
+export const assignWorkflowToProject = async (workflowId: number, projectId: number): Promise<Envelope<void>> =>
+  (await api.post(`/workflows/${workflowId}/assign`, { project_id: projectId })).data;
+
+export const getPendingWorkflowApprovals = async (): Promise<Envelope<WorkflowApproval[]>> =>
+  (await api.get('/workflows/approvals/pending')).data;
+
+export const decideWorkflowApproval = async (id: number, decision: 'approved' | 'rejected', comment?: string): Promise<Envelope<void>> =>
+  (await api.post(`/workflows/approvals/${id}/decide`, { decision, comment })).data;
+
+export const getSdlcTemplates = async (signal?: AbortSignal): Promise<Envelope<SdlcTemplate[]>> =>
+  (await api.get('/sdlc/templates', { signal })).data;
+
+export const getProjectSdlc = async (projectId: number, signal?: AbortSignal): Promise<Envelope<{ current: { methodology_slug: string; methodology_name?: string; version: number } | null; phases: ProjectPhase[] }>> =>
+  (await api.get(`/sdlc/projects/${projectId}`, { signal })).data;
+
+export const configureProjectSdlc = async (projectId: number, methodologySlug: string): Promise<Envelope<void>> =>
+  (await api.put(`/sdlc/projects/${projectId}`, { methodology_slug: methodologySlug })).data;
+
+export const updateProjectSdlcPhase = async (projectId: number, phaseId: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.put(`/sdlc/projects/${projectId}/phases/${phaseId}`, payload)).data;
+
+export const getWorkReports = async (signal?: AbortSignal, params?: Record<string, string | number | undefined>): Promise<Envelope<WorkReport[]>> =>
+  (await api.get('/work-reports', { signal, params })).data;
+
+export const saveWorkReport = async (payload: Payload): Promise<Envelope<WorkReport>> =>
+  (await api.post('/work-reports', payload)).data;
+
+export const reviewWorkReport = async (id: number, status: 'under_review' | 'approved' | 'changes_requested', feedback?: string): Promise<Envelope<void>> =>
+  (await api.post(`/work-reports/${id}/review`, { status, feedback })).data;
+
+export const getMissingWorkReports = async (date?: string): Promise<Envelope<{ id: number; full_name: string; email: string; department: string; venture_name?: string }[]>> =>
+  (await api.get('/work-reports/missing', { params: { date } })).data;
+
+// ==========================================
+// PHASE 2: ADVANCED PROJECT PLANNING
+// ==========================================
+export const getProjectWbs = async (projectId: number): Promise<Envelope<{
+  project: { id: number; name: string; health_status?: string; lifecycle_state?: string };
+  items: WbsItem[];
+  summary: { totalTasks: number; completedTasks: number; projectDurationDays: number; criticalTaskCount: number; scheduleVarianceDays: number; effortVarianceHours: number };
+}>> => (await api.get(`/planning/projects/${projectId}/wbs`)).data;
+
+export const updateTaskSchedule = async (taskId: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.patch(`/planning/tasks/${taskId}/schedule`, payload)).data;
+
+export const getProjectBaselines = async (projectId: number): Promise<Envelope<ProjectBaseline[]>> =>
+  (await api.get(`/planning/projects/${projectId}/baselines`)).data;
+
+export const createProjectBaseline = async (projectId: number, name?: string): Promise<Envelope<ProjectBaseline>> =>
+  (await api.post(`/planning/projects/${projectId}/baselines`, { name })).data;
+
+export const getProjectCapacity = async (projectId: number, weekStart?: string): Promise<Envelope<{ week_start: string; members: CapacityMember[] }>> =>
+  (await api.get(`/planning/projects/${projectId}/capacity`, { params: { week_start: weekStart } })).data;
+
+export const upsertResourceAllocation = async (payload: Payload): Promise<Envelope<void>> =>
+  (await api.post('/planning/allocations', payload)).data;
+
+export const getPortfolioRoadmap = async (): Promise<Envelope<PortfolioProject[]>> =>
+  (await api.get('/planning/portfolio')).data;
+
+// ==========================================
+// PHASE 3: QUALITY, DEVSECOPS & ITSM
+// ==========================================
+export const getTestCases = async (projectId: number, signal?: AbortSignal): Promise<Envelope<TestCase[]>> =>
+  (await api.get('/quality/test-cases', { signal, params: { project_id: projectId } })).data;
+
+export const createTestCase = async (payload: Payload): Promise<Envelope<TestCase>> =>
+  (await api.post('/quality/test-cases', payload)).data;
+
+export const recordTestExecution = async (testCaseId: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.post(`/quality/test-cases/${testCaseId}/executions`, payload)).data;
+
+export const getTraceabilityMatrix = async (projectId: number, signal?: AbortSignal): Promise<Envelope<TraceabilityRow[]>> =>
+  (await api.get(`/quality/projects/${projectId}/traceability`, { signal })).data;
+
+export const getSecurityChecks = async (projectId: number, signal?: AbortSignal): Promise<Envelope<SecurityCheck[]>> =>
+  (await api.get('/quality/security-checks', { signal, params: { project_id: projectId } })).data;
+
+export const createSecurityCheck = async (payload: Payload): Promise<Envelope<SecurityCheck>> =>
+  (await api.post('/quality/security-checks', payload)).data;
+
+export const updateSecurityCheck = async (id: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.patch(`/quality/security-checks/${id}`, payload)).data;
+
+export const getServiceTickets = async (): Promise<Envelope<ServiceTicket[]>> =>
+  (await api.get('/itsm/tickets')).data;
+
+export const createServiceTicket = async (payload: Payload): Promise<Envelope<ServiceTicket>> =>
+  (await api.post('/itsm/tickets', payload)).data;
+
+export const updateServiceTicket = async (id: number, payload: Payload): Promise<Envelope<void>> =>
+  (await api.patch(`/itsm/tickets/${id}`, payload)).data;
+
+// ==========================================
+// PHASE 4: AUTOMATION & FEATURE FLAGS
+// ==========================================
+export const getFeatureFlags = async (): Promise<Envelope<FeatureFlag[]>> =>
+  (await api.get('/automation/flags')).data;
+
+export const updateFeatureFlag = async (key: string, enabled: boolean): Promise<Envelope<FeatureFlag>> =>
+  (await api.put(`/automation/flags/${key}`, { enabled })).data;
+
+export const getAutomationRules = async (): Promise<Envelope<AutomationRule[]>> =>
+  (await api.get('/automation/rules')).data;
+
+export const createAutomationRule = async (payload: Payload): Promise<Envelope<AutomationRule>> =>
+  (await api.post('/automation/rules', payload)).data;
+
+export const toggleAutomationRule = async (id: number, is_active: boolean): Promise<Envelope<void>> =>
+  (await api.patch(`/automation/rules/${id}`, { is_active })).data;
+
+export const getAutomationRuns = async (): Promise<Envelope<AutomationRun[]>> =>
+  (await api.get('/automation/runs')).data;
 
 export default api;
 

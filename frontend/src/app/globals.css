@@ -97,6 +97,163 @@
   --ix-border-hover: rgba(139, 92, 246, 0.5);
 }
 
+[data-theme="fenixa"] {
+  --ix-bg-primary: #040b14;
+  --ix-bg-secondary: #081220;
+  --ix-bg-tertiary: #0f1d32;
+  --ix-bg-card: #0b1626;
+  --ix-bg-card-hover: #122238;
+
+  --ix-purple-glow: #06b6d4;
+  --ix-purple-light: #22d3ee;
+  --ix-purple-dark: #0891b2;
+
+  --ix-text-primary: #ecfeff;
+  --ix-text-secondary: #94a3b8;
+  --ix-text-muted: #7dd3fc;
+
+  --ix-border: rgba(6, 182, 212, 0.2);
+  --ix-border-hover: rgba(6, 182, 212, 0.48);
+}
+
+[data-theme="midnight"] {
+  --ix-bg-primary: #0b1020;
+  --ix-bg-secondary: #10172b;
+  --ix-bg-tertiary: #19223d;
+  --ix-bg-card: #121930;
+  --ix-bg-card-hover: #1a2442;
+
+  --ix-purple-glow: #6366f1;
+  --ix-purple-light: #818cf8;
+  --ix-purple-dark: #4f46e5;
+
+  --ix-text-primary: #eef2ff;
+  --ix-text-secondary: #a5b4fc;
+  --ix-text-muted: #8b98c4;
+
+  --ix-border: rgba(99, 102, 241, 0.22);
+  --ix-border-hover: rgba(99, 102, 241, 0.5);
+}
+
+[data-theme="emerald"] {
+  --ix-bg-primary: #05120d;
+  --ix-bg-secondary: #091a13;
+  --ix-bg-tertiary: #112a20;
+  --ix-bg-card: #0b1d16;
+  --ix-bg-card-hover: #122b21;
+
+  --ix-purple-glow: #10b981;
+  --ix-purple-light: #34d399;
+  --ix-purple-dark: #059669;
+
+  --ix-text-primary: #ecfdf5;
+  --ix-text-secondary: #a7f3d0;
+  --ix-text-muted: #7fb89f;
+
+  --ix-border: rgba(16, 185, 129, 0.2);
+  --ix-border-hover: rgba(16, 185, 129, 0.48);
+}
+
+[data-theme="sunset"] {
+  --ix-bg-primary: #120d11;
+  --ix-bg-secondary: #181116;
+  --ix-bg-tertiary: #261b22;
+  --ix-bg-card: #1c151a;
+  --ix-bg-card-hover: #281e25;
+
+  --ix-purple-glow: #f59e0b;
+  --ix-purple-light: #fbbf24;
+  --ix-purple-dark: #d97706;
+
+  --ix-text-primary: #fef3c7;
+  --ix-text-secondary: #d6b8c4;
+  --ix-text-muted: #b0939f;
+
+  --ix-border: rgba(245, 158, 11, 0.22);
+  --ix-border-hover: rgba(245, 158, 11, 0.48);
+}
+
+[data-theme="ocean"] {
+  --ix-bg-primary: #06131f;
+  --ix-bg-secondary: #091a2a;
+  --ix-bg-tertiary: #11283e;
+  --ix-bg-card: #0c1d2e;
+  --ix-bg-card-hover: #132c45;
+
+  --ix-purple-glow: #0ea5e9;
+  --ix-purple-light: #38bdf8;
+  --ix-purple-dark: #0284c7;
+
+  --ix-text-primary: #f0f9ff;
+  --ix-text-secondary: #bae6fd;
+  --ix-text-muted: #7dd3fc;
+
+  --ix-border: rgba(14, 165, 233, 0.22);
+  --ix-border-hover: rgba(14, 165, 233, 0.5);
+}
+
+[data-theme="rose"] {
+  --ix-bg-primary: #14080e;
+  --ix-bg-secondary: #1a0b12;
+  --ix-bg-tertiary: #29121d;
+  --ix-bg-card: #1e0e16;
+  --ix-bg-card-hover: #2c1520;
+
+  --ix-purple-glow: #f43f5e;
+  --ix-purple-light: #fb7185;
+  --ix-purple-dark: #e11d48;
+
+  --ix-text-primary: #fff1f2;
+  --ix-text-secondary: #fecdd3;
+  --ix-text-muted: #fda4af;
+
+  --ix-border: rgba(244, 63, 94, 0.22);
+  --ix-border-hover: rgba(244, 63, 94, 0.5);
+}
+
+[data-theme="nord"] {
+  --ix-bg-primary: #1e2430;
+  --ix-bg-secondary: #232a38;
+  --ix-bg-tertiary: #2e3749;
+  --ix-bg-card: #262e3d;
+  --ix-bg-card-hover: #313b4f;
+
+  --ix-purple-glow: #38bdf8;
+  --ix-purple-light: #7dd3fc;
+  --ix-purple-dark: #0284c7;
+
+  --ix-text-primary: #eceff4;
+  --ix-text-secondary: #d8dee9;
+  --ix-text-muted: #9aa7bd;
+
+  --ix-border: rgba(56, 189, 248, 0.2);
+  --ix-border-hover: rgba(56, 189, 248, 0.45);
+}
+
+[data-theme="paper"] {
+  --ix-bg-primary: #f8f6f1;
+  --ix-bg-secondary: #f2efe8;
+  --ix-bg-tertiary: #e8e3d9;
+  --ix-bg-card: #ffffff;
+  --ix-bg-card-hover: #faf8f4;
+
+  --ix-purple-glow: #7c3aed;
+  --ix-purple-light: #8b5cf6;
+  --ix-purple-dark: #5b21b6;
+
+  --ix-cyan: #0891b2;
+  --ix-amber: #d97706;
+  --ix-emerald: #059669;
+  --ix-rose: #e11d48;
+
+  --ix-text-primary: #1c1917;
+  --ix-text-secondary: #44403c;
+  --ix-text-muted: #78716c;
+
+  --ix-border: rgba(124, 58, 237, 0.16);
+  --ix-border-hover: rgba(124, 58, 237, 0.42);
+}
+
 /* ============================================================
    TAILWIND THEME
    `inline` makes utilities compile to the referenced variable, so

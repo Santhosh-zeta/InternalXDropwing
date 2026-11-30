@@ -33,8 +33,17 @@ const buildApp = (io = makeFakeIo()) => {
   app.use(express.json());
   app.use(cookieParser());
   const mount = (p, file) => app.use(p, require(`../../src/routes/${file}`));
+  mount('/api/auth', 'auth.routes');
   mount('/api/tasks', 'task.routes');
   mount('/api/projects', 'project.routes');
+  mount('/api/software', 'software.routes');
+  mount('/api/sdlc', 'sdlc.routes');
+  mount('/api/workflows', 'workflow.routes');
+  mount('/api/work-reports', 'work_report.routes');
+  mount('/api/planning', 'planning.routes');
+  mount('/api/quality', 'quality.routes');
+  mount('/api/itsm', 'itsm.routes');
+  mount('/api/automation', 'automation.routes');
   mount('/api/chat', 'chat.routes');
   mount('/api/platform-metrics', 'analytics.routes');
   mount('/api/action-logs', 'audit.routes');

@@ -179,7 +179,7 @@ const verifyOtp = async (req, res) => {
         WHERE email = $1 AND is_active = TRUE
           AND otp IS NOT NULL AND otp_expires_at > CURRENT_TIMESTAMP
           AND (otp_locked_until IS NULL OR otp_locked_until <= CURRENT_TIMESTAMP)
-        RETURNING id, otp, otp_expires_at, otp_attempts`,
+        RETURNING id, otp, otp_expires_at, otp_attempts, (otp_expires_at <= CURRENT_TIMESTAMP) AS otp_expired`,
       [normalizedEmail]
     );
 
@@ -188,7 +188,7 @@ const verifyOtp = async (req, res) => {
     }
 
     const attempt = counted[0];
-    const otpExpired = !attempt.otp_expires_at || new Date() > new Date(attempt.otp_expires_at);
+    const otpExpired = !attempt.otp_expires_at || Boolean(attempt.otp_expired);
     const withinBudget = attempt.otp_attempts <= OTP_MAX_ATTEMPTS;
 
     // Constant-time compare against the stored hash, so the number of matching

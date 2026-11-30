@@ -1,5 +1,7 @@
 const { pool } = require('../config/database');
+const { pgPool } = require('../config/database.pg');
 const { logAudit } = require('../services/audit.service');
+const { allocateIssueKey } = require('../utils/issueKey');
 const {
   toId, taskWhere, getAccessibleProject, getAccessibleTask, canWriteTask,
 } = require('../utils/scope');
@@ -97,6 +99,9 @@ const createTask = async (req, res) => {
       if (!parent) return fail(res, 404, 'Parent task not found');
       if (taskVentureId == null) taskVentureId = parent.venture_id;
       else if (parent.venture_id !== taskVentureId) return fail(res, 400, 'Parent task is in another venture');
+      if (project && parent.project_id && Number(parent.project_id) !== Number(project.id)) {
+        return fail(res, 400, 'Parent task is in another project');
+      }
     }
     const rawAssignees = Array.isArray(assigned_to) ? assigned_to : [assigned_to];
     if (taskVentureId == null && scope.global) {
@@ -111,18 +116,37 @@ const createTask = async (req, res) => {
     const assignees = await resolveAssignees(res, rawAssignees, taskVentureId, project ? project.id : null);
     if (!assignees) return;
 
-    const [result] = await pool.query(
-      `INSERT INTO tasks (title, description, status, priority, assigned_to, assigned_by, venture_id, due_date, project_id, parent_task_id)
-       VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-      [title, description || null, priority || 'medium', assignees[0], assigned_by, taskVentureId, due_date || null, project ? project.id : null, toId(parent_task_id)]
-    );
+    let isFenixaProject = false;
+    if (project) {
+      const [vRows] = await pool.query(`SELECT slug FROM ventures WHERE id = $1`, [taskVentureId]);
+      isFenixaProject = vRows[0]?.slug === 'fenixa';
+    }
 
-    const taskId = result.insertId;
-
-    if (taskId) {
-      for (const uid of assignees) {
-        await pool.query('INSERT INTO task_assignees (task_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING', [taskId, uid]);
+    const client = await pgPool.connect();
+    let taskId;
+    let issueKey = null;
+    try {
+      await client.query('BEGIN');
+      if (isFenixaProject && project) {
+        issueKey = await allocateIssueKey(project.id, 'FEN', client);
       }
+      const { rows: inserted } = await client.query(
+        `INSERT INTO tasks (title, description, status, priority, assigned_to, assigned_by, venture_id, due_date, project_id, parent_task_id, issue_key)
+         VALUES ($1, $2, 'pending', $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+        [title, description || null, priority || 'medium', assignees[0], assigned_by, taskVentureId, due_date || null, project ? project.id : null, toId(parent_task_id), issueKey]
+      );
+      taskId = inserted[0]?.id;
+      if (taskId) {
+        for (const uid of assignees) {
+          await client.query('INSERT INTO task_assignees (task_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [taskId, uid]);
+        }
+      }
+      await client.query('COMMIT');
+    } catch (txErr) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw txErr;
+    } finally {
+      client.release();
     }
 
     await logAudit(req.user.id, 'CREATE_TASK', 'task', taskId, { title, assigned_to: assignees, project_id: project ? project.id : null, parent_task_id });
@@ -154,7 +178,7 @@ const createTask = async (req, res) => {
       }
     }
 
-    return res.status(201).json({ success: true, message: 'Task created', data: { id: taskId } });
+    return res.status(201).json({ success: true, message: 'Task created', data: { id: taskId, ...(issueKey ? { issue_key: issueKey } : {}) } });
   } catch (error) {
     console.error('Error creating task:', error);
     return res.status(500).json({ success: false, message: 'Server error' });

@@ -33,8 +33,12 @@ export default function RootLayout({
               (function() {
                 try {
                   var storedTheme = localStorage.getItem('internalx_theme');
-                  if (storedTheme === 'light') {
-                    document.documentElement.setAttribute('data-theme', 'light');
+                  var valid = ['dark', 'light', 'paper', 'fenixa', 'midnight', 'ocean', 'emerald', 'sunset', 'rose', 'nord'];
+                  if (storedTheme === 'system') {
+                    var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+                    document.documentElement.setAttribute('data-theme', prefersLight ? 'light' : 'dark');
+                  } else if (storedTheme && valid.indexOf(storedTheme) !== -1) {
+                    document.documentElement.setAttribute('data-theme', storedTheme);
                   } else {
                     document.documentElement.setAttribute('data-theme', 'dark');
                   }
