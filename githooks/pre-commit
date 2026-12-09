@@ -1,0 +1,6 @@
+#!/bin/sh
+# Blocks a commit that adds loader files. Install once per clone: sh scripts/install-hooks.sh
+root=$(git rev-parse --show-toplevel) || exit 0
+cd "$root" || exit 0
+[ -f scripts/check_no_payload.py ] || exit 0
+python3 -I scripts/check_no_payload.py || { echo "payload-guard failed: commit blocked"; exit 1; }
