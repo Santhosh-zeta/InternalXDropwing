@@ -136,4 +136,4 @@ Desktop.ini
 
 # App source files that happen to match the env.* secret rule above
 !backend/src/config/env.js
-config.bat
+.env
