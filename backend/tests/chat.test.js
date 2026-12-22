@@ -163,6 +163,26 @@ describe('Socket.IO rooms (real server)', () => {
     await expect(open('not-a-token')).rejects.toBeTruthy();
   });
 
+  // The web client authenticates the WebSocket upgrade with the httpOnly
+  // session cookie (parsed with the `cookie` package in src/socket.js).
+  const openWithCookie = (cookieHeader) => new Promise((resolve, reject) => {
+    const s = connect(`http://localhost:${port}`, {
+      transports: ['websocket'], reconnection: false, extraHeaders: { cookie: cookieHeader },
+    });
+    sockets.push(s);
+    s.on('connect', () => resolve(s));
+    s.on('connect_error', reject);
+  });
+
+  test('accepts the session cookie on the handshake', async () => {
+    const s = await openWithCookie(`theme=dark; internalx_token=${A['dd.l7'].token}; other=1`);
+    expect(s.connected).toBe(true);
+  });
+
+  test('rejects a handshake whose cookie has no session token', async () => {
+    await expect(openWithCookie('theme=dark; other=1')).rejects.toBeTruthy();
+  });
+
   test('join_channel validates the room against scope', async () => {
     const s = await open(A['dd.l7'].token);
     const ok = (room) => emitAck(s, 'join_channel', room).then((r) => r.ok);

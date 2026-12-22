@@ -10,7 +10,7 @@ const { makeFake, text, toolUse, parseSse, sseParser } = require('./helpers/fake
 const { setClientForTests } = require('../src/services/assistant/client');
 const { scopeFor } = require('../src/utils/scope');
 const { toolsFor, wrapResult, cleanInput, OUTPUT_CHAR_CAP } = require('../src/services/assistant/tools');
-const { ToolError } = require('../src/services/assistant/queries');
+const { ToolError, todayIn } = require('../src/services/assistant/queries');
 const { runTurn, AgentAbort } = require('../src/services/assistant/agent');
 const store = require('../src/services/assistant/store');
 const { createAnthropic } = require('../src/services/ai/anthropic');
@@ -38,9 +38,14 @@ beforeAll(async () => {
   c = t.ctx;
   for (const k of KEYS) A[k] = await t.as(k);
   const q = (sql, p) => t.pool.query(sql, p);
-  await q("UPDATE tasks SET due_date = CURRENT_DATE - 5 WHERE id = ANY($1)", [[c.tasks['dd.t_l7'], c.tasks['fx.t_l7']]]);
-  await q("UPDATE tasks SET due_date = CURRENT_DATE - 2 WHERE id = $1", [c.tasks['dd.t_l7b']]);
-  await q("UPDATE tasks SET due_date = CURRENT_DATE + 3 WHERE id = $1", [c.tasks['dd.t_p2']]);
+  // Due dates are relative to "today" in the app's time zone, the same day the
+  // assistant queries use. Postgres CURRENT_DATE is the server's day, which is
+  // a day behind Asia/Kolkata from 18:30 to midnight UTC and made
+  // days_overdue read 6 instead of 5 in that window.
+  const today = todayIn();
+  await q("UPDATE tasks SET due_date = $2::date - 5 WHERE id = ANY($1)", [[c.tasks['dd.t_l7'], c.tasks['fx.t_l7']], today]);
+  await q("UPDATE tasks SET due_date = $2::date - 2 WHERE id = $1", [c.tasks['dd.t_l7b'], today]);
+  await q("UPDATE tasks SET due_date = $2::date + 3 WHERE id = $1", [c.tasks['dd.t_p2'], today]);
 });
 afterAll(async () => { setClientForTests(null); await t.close(); });
 afterEach(() => { setClientForTests(null); ENV.forEach((k) => delete process.env[k]); });
