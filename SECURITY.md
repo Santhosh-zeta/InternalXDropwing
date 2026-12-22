@@ -99,11 +99,22 @@ Stated plainly, because a security policy that only lists wins isn't useful:
 - **Validation is hand-written per route**, not schema-driven — thorough where it exists, but a
   new endpoint has to remember to add its own rules; nothing enforces that structurally.
 - **Security testing is test-suite based.** CI runs the cross-venture access matrix, a sweep that fails if any GET
-  route returns password hashes or tokens, `npm audit --omit=dev`, and a credential-shaped-string scan. There is no
-  dynamic scanner (DAST) or fuzzing yet.
+  route returns password hashes or tokens, `npm audit --omit=dev`, a credential-shaped-string scan, CodeQL static
+  analysis (`codeql.yml`) and a Trivy scan of the production image (`image-scan.yml`). There is no dynamic scanner
+  (DAST) or fuzzing yet.
 - **Session revocation fails open** if the `sessions` table itself becomes unreachable (logged
   loudly rather than taking the app down for an operator's migration gap) — see
   `session.service.js` for the reasoning.
+
+## Triaging CodeQL and image-scan findings
+
+- **CodeQL** results appear under *Security → Code scanning*. Fix real findings in code. For a false positive,
+  dismiss the alert there with the reason ("false positive" or "used in tests") and a one-line note on why, so the
+  next reviewer can see the reasoning. Do not add blanket `paths-ignore` entries to hide a folder.
+- **Trivy** fails the image scan on HIGH or CRITICAL findings that already have a fixed version. Upgrade the
+  package or the base image first. If a finding can't apply to this app (for example a tool that isn't in the
+  runtime image), add its id to `.trivyignore` with a comment saying why and a date to look again.
+- Neither workflow needs secrets, so they also run on pull requests from forks.
 
 ## If you ran an older version
 

@@ -1,0 +1,49 @@
+name: Image scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - backend/package.json
+      - backend/package-lock.json
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/image-scan.yml
+  schedule:
+    - cron: '41 3 * * 1' # Mondays, so new advisories in the base image show up
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# NOTE: trivy-action tags 0.0.1 to 0.34.2 were hijacked in March 2026
+# (GHSA-69fq-xp46-6x23); 0.35.0 is the first safe tag. Tags can be moved, so
+# pin this to the full commit SHA of 0.35.0 or later before relying on it.
+# The job gets a read-only token and no secrets, so a bad action can't push
+# or steal credentials from here.
+jobs:
+  trivy:
+    name: Build the production image and scan it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image (no push, no registry login)
+        run: docker build -t internalx:scan .
+
+      # Fails the job on HIGH or CRITICAL findings that already have a fix,
+      # in the OS packages and in the Node dependencies inside the image.
+      # Findings with no fix yet are reported but do not fail the build.
+      - name: Scan with Trivy
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: internalx:scan
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          vuln-type: os,library
+          trivyignores: .trivyignore

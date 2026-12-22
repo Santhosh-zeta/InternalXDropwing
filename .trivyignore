@@ -1,0 +1,6 @@
+# Trivy findings accepted after review, one CVE or advisory id per line, each
+# with a comment saying why and when to look again. Keep this list short:
+# prefer upgrading the package or base image.
+#
+# Example:
+# CVE-2026-00000  # only in a dev tool that is not in the runtime image; recheck 2027-03
