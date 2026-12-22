@@ -181,6 +181,7 @@ app.use('/api/search', require('./routes/search.routes'));
 app.use('/api/assistant', require('./routes/assistant.routes'));
 app.use('/api/team-members', require('./routes/team_rate.routes')); // PUT /:id/rate
 app.use('/api/admin', require('./routes/admin.routes'));
+app.use('/api/ventures', require('./routes/venture_webhook.routes')); // alert webhook settings
 
 // Serve uploads directory
 const path = require('path');

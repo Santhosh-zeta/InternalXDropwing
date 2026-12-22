@@ -161,7 +161,7 @@ The ones you will touch first:
 | `ALLOWED_EMAIL_DOMAINS` | Self-registration and Google sign-in allowlist |
 | `SMTP_*` | Needed for sign-in codes, invites and resets (in development the code is printed in the server log) |
 | `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` or `GEMINI_API_KEY` | Any one enables the AI assistant (`AI_PROVIDER`, `AI_MODEL`, `OPENAI_BASE_URL` optional; see [docs/ai-features.md](docs/ai-features.md)) |
-| `ENABLE_SCHEDULER` `APP_TIMEZONE` | Monday digest + daily alerts: on by default in production |
+| `ENABLE_SCHEDULER` `APP_TIMEZONE` | Monday digest + daily alerts: on by default in production. A venture can also post its alerts to Slack or a webhook ([docs/webhooks.md](docs/webhooks.md)) |
 | `TRUST_PROXY` `COOKIE_SECURE` `CORS_ORIGINS` `LOG_LEVEL` | Behind-a-proxy and logging behaviour |
 
 The frontend needs **no** configuration: it calls the API on its own origin and reads the Google client id from
@@ -199,7 +199,7 @@ backend/            Express API (src/routes, controllers, middleware, services, 
 frontend/           Next.js 16 web app (static export served by the API), e2e/smoke.mjs (Playwright)
 mobile/             Flutter client
 deployment/         postgres/init (schema at head), backup/ (nightly dump + restore), cloudflare/ (tunnel config)
-docs/               GETTING-STARTED.md (start here), data-isolation.md, production-checklist.md, ai-features.md, HANDOFF.md (status and roadmap)
+docs/               GETTING-STARTED.md (start here), data-isolation.md, production-checklist.md, ai-features.md, webhooks.md, HANDOFF.md (status and roadmap)
 Dockerfile          production image
 docker-compose.yml  production stack; docker-compose.dev.yml is the local database only
 scripts/dev.sh      one-command local development (see Quick start); root package.json has `npm run dev`

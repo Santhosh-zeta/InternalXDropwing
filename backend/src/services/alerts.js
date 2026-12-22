@@ -16,6 +16,7 @@ const { scopeFor, projectWhere, taskWhere, timesheetWhere } = require('../utils/
 const Q = require('./assistant/queries');
 const { createNotification } = require('./notification.service');
 const { normalizePrefs, addDays } = require('./digest');
+const { runVentureWebhooks } = require('./ventureAlerts');
 
 const num = (name, def) => {
   const v = parseInt(process.env[name], 10);
@@ -146,6 +147,8 @@ const runDailyAlerts = async ({ today = Q.todayIn(), dryRun = false } = {}) => {
       console.error(`[alerts] user ${u.id} failed:`, err.message);
     }
   }
+  // Ventures that set a Slack / webhook URL also get their findings posted there.
+  if (!dryRun) result.webhooks = await runVentureWebhooks({ today });
   return result;
 };
 
